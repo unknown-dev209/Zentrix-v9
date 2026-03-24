@@ -1,0 +1,15 @@
+const express = require("express");
+const r = express.Router();
+const auth = require("../middleware/auth");
+const c = require("../controllers/groupController");
+r.post("/", auth, c.createGroup);
+r.get("/", auth, c.getGroups);
+r.get("/:id", auth, c.getGroup);
+r.put("/:id", auth, c.updateGroup);
+r.post("/:id/join", auth, c.joinGroup);
+r.post("/:id/leave", auth, c.leaveGroup);
+r.delete("/:id/members/:memberId", auth, c.removeMember);
+r.post("/:id/admins/:memberId", auth, c.promoteAdmin);
+r.post("/invite/:code", auth, c.joinByInvite);
+r.post("/:id/announcements", auth, c.addAnnouncement);
+module.exports = r;

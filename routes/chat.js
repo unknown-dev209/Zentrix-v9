@@ -1,0 +1,18 @@
+const express = require("express");
+const r = express.Router();
+const auth = require("../middleware/auth");
+const c = require("../controllers/chatController");
+r.get("/conversations", auth, c.getConversations);
+r.get("/starred", auth, c.getStarredMessages);
+r.get("/", auth, c.getMessages);
+r.post("/", auth, c.sendMessage);
+r.delete("/:id", auth, c.deleteMessage);
+r.post("/star", auth, c.starMessage);
+r.put("/:id/edit", auth, c.editMessage);
+r.post("/:id/delete-for-me", auth, c.deleteMessageForMe);
+r.post("/archive-chat", auth, c.archiveChat);
+r.post("/unarchive-chat", auth, c.unarchiveChat);
+r.post("/archive-group", auth, c.archiveGroup);
+r.post("/unarchive-group", auth, c.unarchiveGroup);
+r.post("/disappear-timer", auth, c.setDisappearingTimer);
+module.exports = r;

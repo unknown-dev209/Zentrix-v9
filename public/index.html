@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"/>
+<title>ChatStream – Connect Instantly</title>
+<link rel="stylesheet" href="/css/style.css"/>
+<script src="/socket.io/socket.io.js"></script>
+</head>
+<body class="dark">
+
+<!-- AUTH -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-bg-anim"></div>
+  <div class="auth-card">
+    <div class="auth-logo"><div class="auth-logo-mark">CS</div><h1>ChatStream</h1><p>Connect Instantly</p></div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="App.showAuthTab('login',this)">Sign In</button>
+      <button class="auth-tab" onclick="App.showAuthTab('register',this)">Register</button>
+    </div>
+    <div id="auth-login">
+      <div class="field"><input id="l-user" type="text" placeholder="Username" autocomplete="username"/></div>
+      <div class="field pw-field"><input id="l-pass" type="password" placeholder="Password" autocomplete="current-password"/><button class="eye-btn" onclick="App.togglePwd('l-pass',this)">👁</button></div>
+      <button class="btn-primary full" onclick="App.login()">Sign In</button>
+    </div>
+    <div id="auth-register" style="display:none">
+      <div class="field"><input id="r-user" type="text" placeholder="Username" autocomplete="username"/></div>
+      <div class="field"><input id="r-email" type="email" placeholder="Email (optional)"/></div>
+      <div class="field"><input id="r-phone" type="tel" placeholder="Phone (optional)"/></div>
+      <div class="field pw-field"><input id="r-pass" type="password" placeholder="Password" autocomplete="new-password"/><button class="eye-btn" onclick="App.togglePwd('r-pass',this)">👁</button></div>
+      <button class="btn-primary full" onclick="App.register()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none" class="app-wrap">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="my-avatar" id="my-avatar-btn" onclick="App.openSettings()"></div>
+      <span class="sidebar-title">ChatStream</span>
+      <div class="sbar-actions">
+        <button class="icon-btn" onclick="App.openNewChat()" title="New chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button class="icon-btn" onclick="App.openSettings()" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="search-input" type="text" placeholder="Search chats or users…" oninput="App.onSearch(this.value)"/>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab active" data-tab="chats" onclick="App.switchTab('chats',this)">Chats</button>
+      <button class="tab" data-tab="groups" onclick="App.switchTab('groups',this)">Groups</button>
+      <button class="tab" data-tab="status" onclick="App.switchTab('status',this)">Status</button>
+      <button class="tab" data-tab="calls" onclick="App.switchTab('calls',this)">Calls</button>
+    </div>
+
+    <div class="tab-content">
+      <div id="tab-chats" class="tab-pane active">
+        <div id="search-results" class="search-results" style="display:none"></div>
+        <div id="chat-list"></div>
+      </div>
+      <div id="tab-groups" class="tab-pane">
+        <button class="fab-inline" onclick="App.openCreateGroup()">+ New Group</button>
+        <div id="group-list"></div>
+      </div>
+      <div id="tab-status" class="tab-pane">
+        <div class="my-status-row" onclick="App.openAddStory()">
+          <div class="avatar-ring story-add"><div class="avatar-circle av-plus">+</div></div>
+          <div><div class="chat-name">My Status</div><div class="chat-preview">Tap to add status update</div></div>
+        </div>
+        <div id="stories-list"></div>
+      </div>
+      <div id="tab-calls" class="tab-pane">
+        <div class="empty-state"><div class="empty-icon">📞</div><p>No recent calls</p><p class="sub">Start a call from any chat</p></div>
+        <div id="calls-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CHAT PANEL -->
+  <main class="chat-panel" id="chat-panel">
+    <div class="welcome-state" id="welcome-state">
+      <div class="welcome-mark">CS</div>
+      <h2>ChatStream</h2>
+      <p>Select a conversation to start messaging</p>
+      <p class="sub">End-to-end experience, premium quality</p>
+    </div>
+
+    <div id="chat-view" style="display:none" class="chat-view">
+      <div class="chat-header">
+        <button class="back-btn icon-btn" onclick="App.closeChat()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="chat-hdr-av" id="chat-hdr-avatar" onclick="App.openChatInfo()"></div>
+        <div class="chat-hdr-meta" onclick="App.openChatInfo()">
+          <div class="chat-hdr-name" id="chat-hdr-name"></div>
+          <div class="chat-hdr-sub" id="chat-hdr-status"></div>
+        </div>
+        <div class="chat-hdr-actions">
+          <button class="icon-btn" id="btn-voice-call" onclick="App.startCall('voice')" title="Voice call">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.57a16 16 0 0 0 6.29 6.29l.94-.94a2 2 0 0 1 2.25-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-video-call" onclick="App.startCall('video')" title="Video call">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          </button>
+          <button class="icon-btn" onclick="App.openChatMenu(event)" title="More">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+          </button>
+        </div>
+        <div class="chat-menu" id="chat-menu" style="display:none">
+          <button onclick="App.openChatInfo()">View Contact</button>
+          <button onclick="App.openStarredMessages()">Starred Messages</button>
+          <button onclick="App.blockCurrentUser()">Block Contact</button>
+          <button onclick="App.clearChat()">Clear Chat</button>
+        </div>
+      </div>
+
+      <div id="typing-bar" class="typing-bar" style="display:none">
+        <span class="typing-dots"><span></span><span></span><span></span></span>
+        <span id="typing-text">typing…</span>
+      </div>
+
+      <div class="messages-area" id="messages-area">
+        <div id="msgs-inner" class="msgs-inner"></div>
+      </div>
+
+      <div id="reply-preview" class="reply-preview" style="display:none">
+        <div class="reply-content"><span class="reply-label">Replying to </span><span id="reply-text"></span></div>
+        <button class="icon-btn" onclick="App.cancelReply()">✕</button>
+      </div>
+
+      <div class="input-bar">
+        <div class="attach-wrap">
+          <button class="icon-btn" onclick="App.toggleAttachMenu()" title="Attach">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <div class="attach-menu" id="attach-menu" style="display:none">
+            <button onclick="App.triggerFileInput('image/*','media')">📷 Photo</button>
+            <button onclick="App.triggerFileInput('video/*','media')">🎥 Video</button>
+            <button onclick="App.triggerFileInput('.pdf,.doc,.docx','media')">📄 Document</button>
+          </div>
+        </div>
+        <input type="text" id="msg-input" class="msg-input" placeholder="Type a message…" oninput="App.onMsgInput()" onkeydown="App.onMsgKey(event)"/>
+        <button class="icon-btn" onclick="App.toggleEmojiPicker()" title="Emoji">😊</button>
+        <button class="icon-btn voice-btn" id="voice-btn"
+          onmousedown="App.startRecording()" onmouseup="App.stopRecording()"
+          ontouchstart="App.startRecording(event)" ontouchend="App.stopRecording()" title="Hold to record">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+        <button class="icon-btn send-btn" id="send-btn" onclick="App.sendMessage()" style="display:none">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </button>
+      </div>
+
+      <div class="emoji-picker" id="emoji-picker" style="display:none"><div class="emoji-grid" id="emoji-grid"></div></div>
+
+      <input type="file" id="file-input" style="display:none" onchange="App.onFileSelected(event)"/>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<!-- Incoming Call -->
+<div class="modal-overlay" id="modal-incoming-call" style="display:none">
+  <div class="call-modal incoming">
+    <div class="call-avatar-ring"><div class="call-avatar-circle" id="call-avatar-inc"></div></div>
+    <div class="call-name" id="call-name-inc"></div>
+    <div class="call-type-label" id="call-type-inc"></div>
+    <div class="call-btns">
+      <button class="call-btn reject" onclick="App.rejectCall()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 2L2 22M2 2l20 20"/></svg>
+      </button>
+      <button class="call-btn accept" onclick="App.acceptCall()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.57a16 16 0 0 0 6.29 6.29l.94-.94a2 2 0 0 1 2.25-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Active Call -->
+<div class="modal-overlay" id="modal-active-call" style="display:none">
+  <div class="call-modal active-call">
+    <video id="remote-video" autoplay playsinline class="remote-vid"></video>
+    <video id="local-video" autoplay playsinline muted class="local-vid"></video>
+    <div class="call-ui-overlay">
+      <div class="call-info">
+        <div class="call-name" id="call-name-active"></div>
+        <div class="call-timer" id="call-timer">00:00</div>
+      </div>
+      <div class="call-controls">
+        <button class="ctrl-btn" id="btn-mute" onclick="App.toggleMute()">🎤</button>
+        <button class="ctrl-btn" id="btn-speaker" onclick="App.toggleSpeaker()">🔊</button>
+        <button class="ctrl-btn" id="btn-cam" onclick="App.toggleCamera()">📷</button>
+        <button class="ctrl-btn end" onclick="App.endCall()">📵</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Panel -->
+<div class="panel-overlay" id="modal-settings" style="display:none">
+  <div class="settings-panel">
+    <div class="panel-header">
+      <button class="icon-btn" onclick="App.closeSettings()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2>Settings</h2>
+    </div>
+    <div class="settings-body">
+      <div class="settings-profile-card">
+        <div class="settings-avatar" id="settings-avatar" onclick="App.changeAvatar()">
+          <div class="av-edit-hint">Edit</div>
+        </div>
+        <div>
+          <div class="settings-name" id="settings-name"></div>
+          <div class="settings-bio" id="settings-bio"></div>
+          <div class="settings-phone" id="settings-phone"></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Account</div>
+        <div class="settings-item" onclick="App.openEditProfile()"><span class="si-icon">👤</span><span>Edit Profile</span><span class="si-arrow">›</span></div>
+        <div class="settings-item" onclick="App.openChangePassword()"><span class="si-icon">🔑</span><span>Change Password</span><span class="si-arrow">›</span></div>
+        <div class="settings-item" onclick="App.openTwoStep()"><span class="si-icon">🔐</span><span>Two-Step Verification</span><span class="si-arrow">›</span></div>
+        <div class="settings-item danger" onclick="App.deleteAccount()"><span class="si-icon">🗑</span><span>Delete Account</span><span class="si-arrow">›</span></div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Privacy</div>
+        <div class="settings-item"><span class="si-icon">👁</span><span>Last Seen</span>
+          <select class="si-select" id="priv-lastseen" onchange="App.saveSelectSetting('lastSeenVisible',this.value)"><option value="everyone">Everyone</option><option value="contacts">Contacts</option><option value="nobody">Nobody</option></select></div>
+        <div class="settings-item"><span class="si-icon">🖼</span><span>Profile Photo</span>
+          <select class="si-select" id="priv-photo" onchange="App.saveSelectSetting('profilePhotoVisible',this.value)"><option value="everyone">Everyone</option><option value="contacts">Contacts</option><option value="nobody">Nobody</option></select></div>
+        <div class="settings-item"><span class="si-icon">📢</span><span>Status</span>
+          <select class="si-select" id="priv-status" onchange="App.saveSelectSetting('statusVisible',this.value)"><option value="everyone">Everyone</option><option value="contacts">Contacts</option><option value="nobody">Nobody</option></select></div>
+        <div class="settings-item"><span class="si-icon">✓✓</span><span>Read Receipts</span>
+          <label class="toggle"><input type="checkbox" id="priv-read" onchange="App.saveSetting('readReceipts',this.checked)"/><span class="slider"></span></label></div>
+        <div class="settings-item" onclick="App.openBlockedList()"><span class="si-icon">🚫</span><span>Blocked Users</span><span class="si-arrow">›</span></div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Notifications</div>
+        <div class="settings-item"><span class="si-icon">🔔</span><span>Message Notifications</span>
+          <label class="toggle"><input type="checkbox" id="notif-msgs" onchange="App.saveSetting('notifications',this.checked)"/><span class="slider"></span></label></div>
+        <div class="settings-item"><span class="si-icon">🔊</span><span>Notification Sound</span>
+          <label class="toggle"><input type="checkbox" id="notif-sound" onchange="App.saveSetting('notificationSound',this.checked)"/><span class="slider"></span></label></div>
+        <div class="settings-item"><span class="si-icon">📳</span><span>Vibration</span>
+          <label class="toggle"><input type="checkbox" id="notif-vib" onchange="App.saveSetting('vibration',this.checked)"/><span class="slider"></span></label></div>
+        <div class="settings-item"><span class="si-icon">👥</span><span>Group Notifications</span>
+          <label class="toggle"><input type="checkbox" id="notif-grp" onchange="App.saveSetting('groupNotifications',this.checked)"/><span class="slider"></span></label></div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Chats</div>
+        <div class="settings-item"><span class="si-icon">🌙</span><span>Dark Mode</span>
+          <label class="toggle"><input type="checkbox" id="theme-toggle" onchange="App.toggleTheme(this.checked)"/><span class="slider"></span></label></div>
+        <div class="settings-item"><span class="si-icon">🎨</span><span>Chat Wallpaper</span>
+          <select class="si-select" onchange="App.setWallpaper(this.value)"><option value="default">Default</option><option value="dots">Dots</option><option value="waves">Waves</option><option value="none">None</option></select></div>
+        <div class="settings-item"><span class="si-icon">🔤</span><span>Font Size</span>
+          <select class="si-select" id="font-size" onchange="App.setFontSize(this.value)"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div>
+        <div class="settings-item"><span class="si-icon">↵</span><span>Enter to Send</span>
+          <label class="toggle"><input type="checkbox" id="enter-send" onchange="App.saveSetting('enterToSend',this.checked)"/><span class="slider"></span></label></div>
+        <div class="settings-item" onclick="App.openStarredMessages()"><span class="si-icon">⭐</span><span>Starred Messages</span><span class="si-arrow">›</span></div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Storage & Data</div>
+        <div class="settings-item"><span class="si-icon">📥</span><span>Auto-Download Media</span>
+          <label class="toggle"><input type="checkbox" id="auto-dl" onchange="App.saveSetting('mediaAutoDownload',this.checked)"/><span class="slider"></span></label></div>
+        <div class="settings-item"><span class="si-icon">📊</span><span>Network Usage</span><span class="si-arrow">›</span></div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Help</div>
+        <div class="settings-item"><span class="si-icon">❓</span><span>Help Centre</span><span class="si-arrow">›</span></div>
+        <div class="settings-item"><span class="si-icon">📋</span><span>Terms & Privacy Policy</span><span class="si-arrow">›</span></div>
+        <div class="settings-item"><span class="si-icon">ℹ</span><span>About ChatStream v2.0</span><span class="si-arrow">›</span></div>
+        <div class="settings-item" onclick="App.logout()"><span class="si-icon">🚪</span><span class="danger">Logout</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Profile -->
+<div class="modal-overlay" id="modal-edit-profile" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header"><h3>Edit Profile</h3><button onclick="App.closeModal('modal-edit-profile')">✕</button></div>
+    <div class="field"><label>Username</label><input id="ep-user" type="text"/></div>
+    <div class="field"><label>Bio</label><input id="ep-bio" type="text" maxlength="140"/></div>
+    <div class="field"><label>Email</label><input id="ep-email" type="email"/></div>
+    <div class="field"><label>Phone</label><input id="ep-phone" type="tel"/></div>
+    <button class="btn-primary" onclick="App.saveProfile()">Save Changes</button>
+  </div>
+</div>
+
+<!-- Change Password -->
+<div class="modal-overlay" id="modal-change-pw" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header"><h3>Change Password</h3><button onclick="App.closeModal('modal-change-pw')">✕</button></div>
+    <div class="field"><input id="cp-cur" type="password" placeholder="Current password"/></div>
+    <div class="field"><input id="cp-new" type="password" placeholder="New password (min 6 chars)"/></div>
+    <div class="field"><input id="cp-con" type="password" placeholder="Confirm new password"/></div>
+    <button class="btn-primary" onclick="App.changePassword()">Update Password</button>
+  </div>
+</div>
+
+<!-- Two-Step Verification -->
+<div class="modal-overlay" id="modal-two-step" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header"><h3>Two-Step Verification</h3><button onclick="App.closeModal('modal-two-step')">✕</button></div>
+    <p style="color:var(--text-secondary);margin-bottom:1rem;font-size:.9rem">Set a PIN that's required when registering your number with ChatStream again.</p>
+    <div class="field"><input id="ts-pin" type="password" placeholder="Enter 6-digit PIN" maxlength="6"/></div>
+    <div class="field"><input id="ts-pin2" type="password" placeholder="Confirm PIN" maxlength="6"/></div>
+    <button class="btn-primary" onclick="App.saveTwoStep()">Enable</button>
+    <button class="btn-secondary" onclick="App.disableTwoStep()">Disable</button>
+  </div>
+</div>
+
+<!-- Create Group -->
+<div class="modal-overlay" id="modal-create-group" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header"><h3>New Group</h3><button onclick="App.closeModal('modal-create-group')">✕</button></div>
+    <div class="field"><input id="grp-name" type="text" placeholder="Group name"/></div>
+    <div class="field"><input id="grp-desc" type="text" placeholder="Description (optional)"/></div>
+    <button class="btn-primary" onclick="App.createGroup()">Create Group</button>
+  </div>
+</div>
+
+<!-- Add Story -->
+<div class="modal-overlay" id="modal-add-story" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header"><h3>Add Status Update</h3><button onclick="App.closeModal('modal-add-story')">✕</button></div>
+    <div class="story-type-tabs">
+      <button class="story-tab active" onclick="App.switchStoryTab('text',this)">✏ Text</button>
+      <button class="story-tab" onclick="App.switchStoryTab('photo',this)">📷 Photo</button>
+      <button class="story-tab" onclick="App.switchStoryTab('video',this)">🎥 Video</button>
+    </div>
+    <div id="story-text-input">
+      <textarea id="story-text" placeholder="What's on your mind?" rows="4"></textarea>
+      <div class="color-picks">
+        <span class="cp" onclick="App.setStoryBg('#6C3EF4')" style="background:#6C3EF4"></span>
+        <span class="cp" onclick="App.setStoryBg('#00C9FF')" style="background:#00C9FF"></span>
+        <span class="cp" onclick="App.setStoryBg('#e040fb')" style="background:#e040fb"></span>
+        <span class="cp" onclick="App.setStoryBg('#00e676')" style="background:#00e676"></span>
+        <span class="cp" onclick="App.setStoryBg('#ff5722')" style="background:#ff5722"></span>
+        <span class="cp" onclick="App.setStoryBg('#f50057')" style="background:#f50057"></span>
+      </div>
+    </div>
+    <div id="story-media-input" style="display:none">
+      <input type="file" id="story-file-input" accept="image/*,video/*" onchange="App.previewStoryMedia(event)"/>
+      <div id="story-preview" class="story-preview"></div>
+    </div>
+    <button class="btn-primary" onclick="App.postStory()">Post Status</button>
+  </div>
+</div>
+
+<!-- Story Viewer -->
+<div class="modal-overlay story-viewer-ov" id="modal-story-viewer" style="display:none">
+  <div class="story-viewer">
+    <div class="story-prog-wrap"><div class="story-prog-bar"><div class="story-prog-fill" id="story-prog-fill"></div></div></div>
+    <div class="story-viewer-header">
+      <div class="sv-user"><div class="av-circle sm" id="sv-avatar"></div><span id="sv-username"></span><span id="sv-time" class="sv-time"></span></div>
+      <button onclick="App.closeModal('modal-story-viewer')">✕</button>
+    </div>
+    <div class="story-content" id="story-content"></div>
+    <button class="story-nav-l" onclick="App.prevStory()">‹</button>
+    <button class="story-nav-r" onclick="App.nextStory()">›</button>
+  </div>
+</div>
+
+<!-- Blocked Users -->
+<div class="modal-overlay" id="modal-blocked" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header"><h3>Blocked Users</h3><button onclick="App.closeModal('modal-blocked')">✕</button></div>
+    <div id="blocked-list"></div>
+  </div>
+</div>
+
+<!-- Starred Messages -->
+<div class="modal-overlay" id="modal-starred" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header"><h3>⭐ Starred Messages</h3><button onclick="App.closeModal('modal-starred')">✕</button></div>
+    <div id="starred-list"></div>
+  </div>
+</div>
+
+<!-- New Chat -->
+<div class="modal-overlay" id="modal-new-chat" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header"><h3>New Chat</h3><button onclick="App.closeModal('modal-new-chat')">✕</button></div>
+    <div class="field"><input id="nc-search" type="text" placeholder="Search users by username…" oninput="App.searchForNewChat(this.value)"/></div>
+    <div id="nc-results"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast" style="display:none"></div>
+
+<!-- Recording bar -->
+<div id="recording-bar" class="recording-bar" style="display:none">
+  <span class="rec-dot"></span>
+  <span>Recording</span>
+  <span id="rec-timer">0:00</span>
+  <button onclick="App.cancelRecording()">✕</button>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>

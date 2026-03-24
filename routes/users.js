@@ -1,0 +1,11 @@
+const express = require("express");
+const r = express.Router();
+const auth = require("../middleware/auth");
+const c = require("../controllers/userController");
+r.get("/", auth, c.getAllUsers);
+r.get("/search", auth, c.searchUsers);
+r.get("/blocked", auth, c.getBlockedUsers);
+r.get("/:id", auth, c.getUser);
+r.post("/:id/block", auth, c.blockUser);
+r.delete("/:id/block", auth, c.unblockUser);
+module.exports = r;
